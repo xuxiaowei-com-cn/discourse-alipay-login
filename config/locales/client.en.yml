@@ -1,0 +1,13 @@
+en:
+  js:
+    login:
+      alipay:
+        name: "Alipay"
+        title: "Log in with Alipay"
+        sr_title: "Log in with Alipay"
+        message: "Authenticate with Alipay"
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          alipay: "Alipay Login"

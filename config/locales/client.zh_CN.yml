@@ -1,0 +1,13 @@
+zh_CN:
+  js:
+    login:
+      alipay:
+        name: "支付宝"
+        title: "使用支付宝登录"
+        sr_title: "使用支付宝登录"
+        message: "使用支付宝进行身份验证"
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          alipay: "支付宝登录"

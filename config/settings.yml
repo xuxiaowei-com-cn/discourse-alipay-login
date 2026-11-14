@@ -1,0 +1,30 @@
+alipay:
+  alipay_login_enabled:
+    default: false
+    client: true
+    type: bool
+    area: "login"
+
+  alipay_login_app_id:
+    default: ""
+    type: string
+    area: "login"
+
+  # 应用私钥（RSA2），支持带 PEM 头或裸 base64
+  alipay_login_private_key:
+    default: ""
+    type: string
+    secret: true
+    area: "login"
+
+  # 最小权限：auth_user 可获取昵称和头像；auth_base 只能拿到 user_id
+  alipay_login_scope:
+    default: "auth_user"
+    type: string
+    area: "login"
+
+  alipay_login_button_title:
+    default: "支付宝登录"
+    client: true
+    type: string
+    area: "login"

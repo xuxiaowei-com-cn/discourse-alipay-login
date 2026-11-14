@@ -1,0 +1,12 @@
+zh_CN:
+  alipay_login:
+    name: "支付宝"
+  plugins:
+    discourse_alipay_login:
+      name: "支付宝登录"
+  site_settings:
+    alipay_login_enabled: "启用支付宝登录"
+    alipay_login_app_id: "支付宝应用的 APPID"
+    alipay_login_private_key: "应用私钥（RSA2），支持带 PEM 头或裸 base64"
+    alipay_login_scope: "授权 scope，默认 auth_user（可获取昵称头像）"
+    alipay_login_button_title: "支付宝登录按钮显示的文字"

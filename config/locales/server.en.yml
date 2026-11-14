@@ -1,0 +1,12 @@
+en:
+  alipay_login:
+    name: "Alipay"
+  plugins:
+    discourse_alipay_login:
+      name: "Alipay Login"
+  site_settings:
+    alipay_login_enabled: "Enable Alipay login"
+    alipay_login_app_id: "APPID of the Alipay app"
+    alipay_login_private_key: "Application private key (RSA2), with or without PEM header"
+    alipay_login_scope: "OAuth scope, defaults to auth_user (nickname and avatar)"
+    alipay_login_button_title: "Text shown on the Alipay login button"
