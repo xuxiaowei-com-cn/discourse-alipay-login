@@ -2,8 +2,8 @@
 
 require "base64"
 require "omniauth-oauth2"
-require "faraday"
 require "json"
+require "net/http"
 require "openssl"
 require "uri"
 
@@ -134,14 +134,6 @@ class OmniAuth::Strategies::Alipay < ::OmniAuth::Strategies::OAuth2
 
   private
 
-  def http
-    @http ||=
-      Faraday.new("https://openapi.alipay.com") do |conn|
-        conn.options.timeout = 10
-        conn.options.open_timeout = 5
-      end
-  end
-
   # 调用支付宝网关：公共参数 + 业务参数，RSA2 签名后以 form 提交
   def gateway_request(method, **extra)
     params = {
@@ -156,10 +148,12 @@ class OmniAuth::Strategies::Alipay < ::OmniAuth::Strategies::OAuth2
     extra.each { |key, value| params[key.to_s] = value.to_s }
     params["sign"] = sign_params(params)
 
-    response = http.post("/gateway.do") do |req|
-      req.headers["Content-Type"] = "application/x-www-form-urlencoded;charset=utf-8"
-      req.body = URI.encode_www_form(params)
-    end
+    response =
+      http_post(
+        GATEWAY_URL,
+        headers: { "Content-Type" => "application/x-www-form-urlencoded;charset=utf-8" },
+        body: URI.encode_www_form(params),
+      )
     data = parse_json(response.body)
 
     error = data["error_response"]
@@ -172,7 +166,7 @@ class OmniAuth::Strategies::Alipay < ::OmniAuth::Strategies::OAuth2
     end
 
     data
-  rescue Faraday::Error => e
+  rescue FinalDestination::RequestError => e
     log_warn("gateway request error: #{e.class}: #{e.message}")
     raise CallbackError.new(:alipay_connection_error, e.message)
   end
@@ -181,7 +175,7 @@ class OmniAuth::Strategies::Alipay < ::OmniAuth::Strategies::OAuth2
   def sign_params(params)
     content =
       params.reject { |key, _| key == "sign" }.sort.map { |key, value| "#{key}=#{value}" }.join("&")
-    Base64.strict_encode64(private_key.sign(OpenSSL::Digest::SHA256.new, content))
+    Base64.strict_encode64(private_key.sign(OpenSSL::Digest.new("SHA256"), content))
   end
 
   # 兼容三种私钥写法：带 PEM 头、裸 base64（PKCS8）、裸 base64（PKCS1）
@@ -190,7 +184,7 @@ class OmniAuth::Strategies::Alipay < ::OmniAuth::Strategies::OAuth2
       raw = options.client_secret.to_s
       candidates = [raw]
 
-      unless raw.include?("BEGIN")
+      if raw.exclude?("BEGIN")
         body = raw.gsub(/\s+/, "").scan(/.{1,64}/).join("\n")
         candidates << "-----BEGIN PRIVATE KEY-----\n#{body}\n-----END PRIVATE KEY-----\n"
         candidates << "-----BEGIN RSA PRIVATE KEY-----\n#{body}\n-----END RSA PRIVATE KEY-----\n"
@@ -220,6 +214,21 @@ class OmniAuth::Strategies::Alipay < ::OmniAuth::Strategies::OAuth2
   def alipay_scope
     scope = SiteSetting.alipay_login_scope.to_s.strip
     scope.presence || DEFAULT_SCOPE
+  end
+
+  def http_post(url, headers:, body:)
+    uri = URI(url)
+    request = FinalDestination::HTTP::Post.new(uri)
+    headers.each { |name, value| request[name] = value }
+    request.body = body
+    FinalDestination::HTTP.start(
+      uri.hostname,
+      uri.port,
+      use_ssl: uri.scheme == "https",
+      open_timeout: 5,
+      read_timeout: 10,
+      write_timeout: 10,
+    ) { |http| http.request(request) }
   end
 
   def parse_json(body)
